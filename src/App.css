@@ -1,4 +1,7 @@
 .tree-app {
+  --holiday-gold: #ffd700;
+  --holiday-cream: #f7edc2;
+  isolation: isolate;
   background:
     radial-gradient(ellipse at 50% 18%, rgba(26, 104, 70, 0.34) 0%, rgba(6, 26, 18, 0.14) 36%, transparent 68%),
     radial-gradient(circle at 16% 24%, rgba(255, 215, 0, 0.08) 0%, transparent 30%),
@@ -6,32 +9,291 @@
     linear-gradient(180deg, #071711 0%, #020705 58%, #000 100%);
 }
 
-.tree-app::before {
+.tree-app::before,
+.tree-app::after {
   content: "";
   position: absolute;
-  inset: -20% 0 0;
-  z-index: 0;
+  inset: -32%;
   pointer-events: none;
   background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.7) 1px, transparent 1.5px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.35) 1px, transparent 1.3px);
-  background-position: 0 0, 48px 32px;
-  background-size: 113px 113px, 179px 179px;
-  opacity: 0.48;
-  animation: snow-fall 26s linear infinite;
+    radial-gradient(circle, rgba(255, 255, 255, 0.78) 1px, transparent 1.6px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.42) 1.4px, transparent 2px),
+    radial-gradient(circle, rgba(210, 235, 255, 0.34) 1px, transparent 1.5px);
+  background-position: 0 0, 52px 38px, 108px 76px;
+  background-size: 137px 137px, 211px 211px, 293px 293px;
+  will-change: transform;
+}
+
+.tree-app::before {
+  z-index: 0;
+  opacity: 0.52;
+  animation: snow-fall 34s linear infinite;
+}
+
+.tree-app::after {
+  z-index: 2;
+  opacity: 0.28;
+  background-size: 241px 241px, 347px 347px, 421px 421px;
+  animation: snow-sway 23s linear infinite;
+}
+
+.hero-title {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  z-index: 20;
+  width: min(90vw, 920px);
+  margin: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.hero-title h1 {
+  margin: 0;
+  color: var(--holiday-cream);
+  font-family: Georgia, "Times New Roman", "STSong", serif;
+  font-size: clamp(1.5rem, 2.6vw, 2.65rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.055em;
+  text-shadow:
+    0 0 12px rgba(255, 215, 0, 0.28),
+    0 2px 18px rgba(0, 0, 0, 0.9);
+}
+
+.hud-stats {
+  position: absolute;
+  bottom: 30px;
+  left: 40px;
+  z-index: 10;
+  color: #7d8c83;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  user-select: none;
+}
+
+.stat-group + .stat-group {
+  margin-top: 14px;
+}
+
+.stat-label {
+  margin: 0 0 5px;
+  color: #809087;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  margin: 0;
+  color: var(--holiday-gold);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-value span {
+  color: #718078;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.stat-value-green {
+  color: #0e6d42;
+}
+
+.stat-note {
+  margin: 6px 0 0;
+  color: #697770;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.hud-actions {
+  position: absolute;
+  right: 40px;
+  bottom: 30px;
+  z-index: 10;
+  display: flex;
+  max-width: min(760px, calc(100vw - 80px));
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.hud-button {
+  min-height: 44px;
+  padding: 11px 16px;
+  border: 1px solid rgba(255, 215, 0, 0.58);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.54);
+  color: var(--holiday-gold);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  backdrop-filter: blur(5px);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+.hud-button:hover,
+.hud-button:focus-visible {
+  border-color: #fff0a8;
+  background: rgba(255, 215, 0, 0.14);
+}
+
+.hud-button:focus-visible {
+  outline: 2px solid #fff0a8;
+  outline-offset: 3px;
+}
+
+.hud-button.is-active {
+  background: rgba(255, 215, 0, 0.88);
+  color: #06100b;
+}
+
+.hud-button.primary {
+  padding-inline: 30px;
+  font-family: Georgia, "Times New Roman", "STSong", serif;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+}
+
+.ai-status {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  z-index: 10;
+  max-width: min(90vw, 760px);
+  overflow: hidden;
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 215, 0, 0.58);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.ai-status.is-error {
+  background: rgba(45, 0, 0, 0.72);
+  color: #ff9d9d;
 }
 
 @keyframes snow-fall {
   from {
-    transform: translateY(-10%);
+    transform: translate3d(0, -6%, 0);
   }
   to {
-    transform: translateY(15%);
+    transform: translate3d(-3%, 8%, 0);
+  }
+}
+
+@keyframes snow-sway {
+  from {
+    transform: translate3d(4%, -8%, 0);
+  }
+  to {
+    transform: translate3d(-6%, 11%, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tree-app::before {
+  .tree-app::before,
+  .tree-app::after {
     animation: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .hero-title {
+    top: 18px;
+    width: 92vw;
+  }
+
+  .hero-title h1 {
+    font-size: clamp(1.05rem, 4.8vw, 1.4rem);
+    line-height: 1.4;
+    letter-spacing: 0.025em;
+  }
+
+  .ai-status {
+    top: 72px;
+    max-width: 86vw;
+    font-size: 9px;
+  }
+
+  .hud-stats {
+    bottom: 114px;
+    left: 16px;
+  }
+
+  .stat-group + .stat-group {
+    margin-top: 10px;
+  }
+
+  .stat-label {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .stat-value {
+    font-size: 19px;
+  }
+
+  .stat-value span,
+  .stat-note {
+    font-size: 9px;
+  }
+
+  .hud-actions {
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    display: grid;
+    max-width: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .hud-button {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 10px;
+    font-size: 11px;
+  }
+
+  .hud-button.primary {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+
+  .tree-app::before,
+  .tree-app::after {
+    inset: -24%;
+  }
+}
+
+@media (max-height: 520px) {
+  .ai-status {
+    display: none;
+  }
+
+  .hud-stats {
+    bottom: 86px;
+  }
+
+  .hud-actions {
+    bottom: 12px;
   }
 }

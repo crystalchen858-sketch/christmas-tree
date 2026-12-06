@@ -24,6 +24,9 @@ const bodyPhotoPaths = Array.from(
   (_, i) => `${BASE_URL}photos/${i + 1}.jpg`
 );
 
+// --- 背景音乐（放到 public/audio/bgm.mp3） ---
+const BGM_SRC = `${BASE_URL}audio/bgm.mp3`;
+
 // --- 视觉配置 ---
 const CONFIG = {
   colors: {
@@ -431,7 +434,7 @@ const GestureController = ({ onGesture, onMove, onStatus, debugMode }: any) => {
     let requestRef: number;
 
     const setup = async () => {
-      onStatus("DOWNLOADING AI...");
+      onStatus("正在加载手势识别…");
       try {
         const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
         gestureRecognizer = await GestureRecognizer.createFromOptions(vision, {
@@ -442,20 +445,22 @@ const GestureController = ({ onGesture, onMove, onStatus, debugMode }: any) => {
           runningMode: "VIDEO",
           numHands: 1
         });
-        onStatus("REQUESTING CAMERA...");
+        onStatus("正在请求摄像头权限…");
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           const stream = await navigator.mediaDevices.getUserMedia({ video: true });
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
             videoRef.current.play();
-            onStatus("AI READY: SHOW HAND");
+            onStatus("手势识别已就绪：请举手");
             predictWebcam();
           }
         } else {
-            onStatus("ERROR: CAMERA PERMISSION DENIED");
+            onStatus("摄像头权限未开启，可使用下方按钮控制");
         }
       } catch (err: any) {
-        onStatus(`ERROR: ${err.message || 'MODEL FAILED'}`);
+        onStatus(err?.name === 'NotAllowedError'
+          ? "摄像头权限未开启，可使用下方按钮控制"
+          : "手势识别加载失败，可使用下方按钮控制");
       }
     };
 
@@ -478,13 +483,13 @@ const GestureController = ({ onGesture, onMove, onStatus, debugMode }: any) => {
               const name = results.gestures[0][0].categoryName; const score = results.gestures[0][0].score;
               if (score > 0.4) {
                  if (name === "Open_Palm") onGesture("CHAOS"); if (name === "Closed_Fist") onGesture("FORMED");
-                 if (debugMode) onStatus(`DETECTED: ${name}`);
+                 if (debugMode) onStatus(`已识别手势：${name === "Open_Palm" ? "张开手掌" : name === "Closed_Fist" ? "握拳" : name}`);
               }
               if (results.landmarks.length > 0) {
                 const speed = (0.5 - results.landmarks[0][0].x) * 0.15;
                 onMove(Math.abs(speed) > 0.01 ? speed : 0);
               }
-            } else { onMove(0); if (debugMode) onStatus("AI READY: NO HAND"); }
+            } else { onMove(0); if (debugMode) onStatus("手势识别已就绪：请举手"); }
         }
         requestRef = requestAnimationFrame(predictWebcam);
       }
@@ -505,8 +510,29 @@ const GestureController = ({ onGesture, onMove, onStatus, debugMode }: any) => {
 export default function GrandTreeApp() {
   const [sceneState, setSceneState] = useState<'CHAOS' | 'FORMED'>('CHAOS');
   const [rotationSpeed, setRotationSpeed] = useState(0);
-  const [aiStatus, setAiStatus] = useState("INITIALIZING...");
+  const [aiStatus, setAiStatus] = useState("正在准备手势识别…");
   const [debugMode, setDebugMode] = useState(false);
+
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [bgmOn, setBgmOn] = useState(false);
+
+  const toggleBgm = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+
+    try {
+      audio.volume = 0.5;
+      await audio.play();
+    } catch {
+      setBgmOn(false);
+    }
+  };
+
+  const aiStatusIsError = aiStatus.includes('失败') || aiStatus.includes('未开启');
 
   return (
     <div className="tree-app" style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
@@ -516,35 +542,64 @@ export default function GrandTreeApp() {
         </Canvas>
       </div>
       <GestureController onGesture={setSceneState} onMove={setRotationSpeed} onStatus={setAiStatus} debugMode={debugMode} />
+      <audio
+        ref={audioRef}
+        src={BGM_SRC}
+        loop
+        preload="metadata"
+        onPlay={() => setBgmOn(true)}
+        onPause={() => setBgmOn(false)}
+        onError={() => setBgmOn(false)}
+      />
+
+      <header className="hero-title">
+        <h1>Merry Christmas · 我们的圣诞记忆</h1>
+      </header>
 
       {/* UI - Stats */}
-      <div style={{ position: 'absolute', bottom: '30px', left: '40px', color: '#888', zIndex: 10, fontFamily: 'sans-serif', userSelect: 'none' }}>
-        <div style={{ marginBottom: '15px' }}>
-          <p style={{ fontSize: '10px', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '4px' }}>Memories</p>
-          <p style={{ fontSize: '24px', color: '#FFD700', fontWeight: 'bold', margin: 0 }}>
-            {CONFIG.counts.ornaments.toLocaleString()} <span style={{ fontSize: '10px', color: '#555', fontWeight: 'normal' }}>POLAROIDS</span>
+      <div className="hud-stats">
+        <div className="stat-group">
+          <p className="stat-label">回忆相册 / MEMORIES</p>
+          <p className="stat-value">
+            {TOTAL_NUMBERED_PHOTOS} <span>张照片</span>
           </p>
+          <p className="stat-note">{CONFIG.counts.ornaments.toLocaleString()} 个回忆挂件</p>
         </div>
-        <div>
-          <p style={{ fontSize: '10px', letterSpacing: '2px', textTransform: 'uppercase', marginBottom: '4px' }}>Foliage</p>
-          <p style={{ fontSize: '24px', color: '#004225', fontWeight: 'bold', margin: 0 }}>
-            {(CONFIG.counts.foliage / 1000).toFixed(0)}K <span style={{ fontSize: '10px', color: '#555', fontWeight: 'normal' }}>EMERALD NEEDLES</span>
+        <div className="stat-group">
+          <p className="stat-label">松针粒子 / FOLIAGE</p>
+          <p className="stat-value stat-value-green">
+            {(CONFIG.counts.foliage / 1000).toFixed(0)}K <span>翠绿松针</span>
           </p>
         </div>
       </div>
 
       {/* UI - Buttons */}
-      <div style={{ position: 'absolute', bottom: '30px', right: '40px', zIndex: 10, display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-        <button onClick={() => setDebugMode(!debugMode)} style={{ padding: '12px 15px', backgroundColor: debugMode ? '#FFD700' : 'rgba(0,0,0,0.5)', border: '1px solid #FFD700', color: debugMode ? '#000' : '#FFD700', fontFamily: 'sans-serif', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer', backdropFilter: 'blur(4px)' }}>
-           {debugMode ? 'HIDE DEBUG' : '🛠 DEBUG'}
+      <div className="hud-actions">
+        <button
+          className={`hud-button ${bgmOn ? 'is-active' : ''}`}
+          onClick={toggleBgm}
+          aria-pressed={bgmOn}
+          aria-label="播放或暂停背景音乐：坂本龍一 - Merry Christmas Mr. Lawrence"
+        >
+          {bgmOn ? '音乐 关' : '音乐 开'}
         </button>
-        <button onClick={() => setSceneState(s => s === 'CHAOS' ? 'FORMED' : 'CHAOS')} style={{ padding: '12px 30px', backgroundColor: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255, 215, 0, 0.5)', color: '#FFD700', fontFamily: 'serif', fontSize: '14px', fontWeight: 'bold', letterSpacing: '3px', textTransform: 'uppercase', cursor: 'pointer', backdropFilter: 'blur(4px)' }}>
-           {sceneState === 'CHAOS' ? 'Assemble Tree' : 'Disperse'}
+        <button
+          className={`hud-button ${debugMode ? 'is-active' : ''}`}
+          onClick={() => setDebugMode(!debugMode)}
+          aria-pressed={debugMode}
+        >
+          {debugMode ? '关闭画面' : '手势调试'}
+        </button>
+        <button
+          className="hud-button primary"
+          onClick={() => setSceneState(s => s === 'CHAOS' ? 'FORMED' : 'CHAOS')}
+        >
+          {sceneState === 'CHAOS' ? '点亮圣诞树' : '散开星愿'}
         </button>
       </div>
 
       {/* UI - AI Status */}
-      <div style={{ position: 'absolute', top: '20px', left: '50%', transform: 'translateX(-50%)', color: aiStatus.includes('ERROR') ? '#FF0000' : 'rgba(255, 215, 0, 0.4)', fontSize: '10px', letterSpacing: '2px', zIndex: 10, background: 'rgba(0,0,0,0.5)', padding: '4px 8px', borderRadius: '4px' }}>
+      <div className={`ai-status ${aiStatusIsError ? 'is-error' : ''}`} aria-live="polite">
         {aiStatus}
       </div>
     </div>
