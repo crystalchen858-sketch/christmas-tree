@@ -515,21 +515,43 @@ export default function GrandTreeApp() {
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const [bgmOn, setBgmOn] = useState(false);
+  const [musicLoading, setMusicLoading] = useState(false);
+  const [musicError, setMusicError] = useState(false);
+  const [showMusicGate, setShowMusicGate] = useState(true);
+
+  const startBgm = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    if (!audio.getAttribute('src')) {
+      audio.src = BGM_SRC;
+    }
+
+    setMusicLoading(true);
+    try {
+      audio.volume = 0.65;
+      await audio.play();
+      setMusicError(false);
+    } catch {
+      setMusicError(true);
+    } finally {
+      setMusicLoading(false);
+    }
+  };
 
   const toggleBgm = async () => {
     const audio = audioRef.current;
     if (!audio) return;
     if (!audio.paused) {
       audio.pause();
-      return;
+    } else {
+      await startBgm();
     }
+  };
 
-    try {
-      audio.volume = 0.5;
-      await audio.play();
-    } catch {
-      setBgmOn(false);
-    }
+  const enterWithMusic = () => {
+    setShowMusicGate(false);
+    void startBgm();
   };
 
   const aiStatusIsError = aiStatus.includes('失败') || aiStatus.includes('未开启');
@@ -544,17 +566,29 @@ export default function GrandTreeApp() {
       <GestureController onGesture={setSceneState} onMove={setRotationSpeed} onStatus={setAiStatus} debugMode={debugMode} />
       <audio
         ref={audioRef}
-        src={BGM_SRC}
         loop
-        preload="metadata"
+        preload="none"
         onPlay={() => setBgmOn(true)}
         onPause={() => setBgmOn(false)}
-        onError={() => setBgmOn(false)}
+        onError={() => {
+          setBgmOn(false);
+          setMusicLoading(false);
+          setMusicError(true);
+        }}
       />
 
       <header className="hero-title">
         <h1>Merry Christmas · 我们的圣诞记忆</h1>
       </header>
+
+      {showMusicGate && (
+        <button className="music-gate" onClick={enterWithMusic} aria-label="点击页面开启背景音乐">
+          <span className="music-gate-hint">
+            <span className="music-gate-icon">♫</span>
+            点击页面开启音乐
+          </span>
+        </button>
+      )}
 
       {/* UI - Stats */}
       <div className="hud-stats">
@@ -581,7 +615,7 @@ export default function GrandTreeApp() {
           aria-pressed={bgmOn}
           aria-label="播放或暂停背景音乐：坂本龍一 - Merry Christmas Mr. Lawrence"
         >
-          {bgmOn ? '音乐 关' : '音乐 开'}
+          {musicLoading ? '音乐加载中…' : musicError ? '音乐不可用' : bgmOn ? '音乐 关' : '音乐 开'}
         </button>
         <button
           className={`hud-button ${debugMode ? 'is-active' : ''}`}
